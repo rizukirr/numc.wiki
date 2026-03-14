@@ -25,7 +25,7 @@ sudo cmake --install build
 | `NUMC_OPTIMIZE_NATIVE` | ON | Use `-march=native` for best SIMD on your hardware |
 | `NUMC_BUILD_TESTS` | ON (standalone) | Build the test suite |
 | `NUMC_BUILD_EXAMPLES` | OFF | Build example programs |
-| `NUMC_BUILD_BENCHMARKS` | ON (standalone) | Build benchmark suite |
+| `NUMC_BUILD_BENCHMARKS` | OFF | Build benchmark suite |
 
 ### Using the Helper Script
 
