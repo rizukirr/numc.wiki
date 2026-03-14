@@ -1,76 +1,306 @@
-# Mathematical Operations
+# Math Operations
 
-`numc` provides a wide range of mathematical functions that are optimized for performance using SIMD and OpenMP.
+numc provides element-wise arithmetic, unary math functions, comparisons, reductions, and matrix multiplication. All operations work on all 10 data types and support both contiguous and non-contiguous (transposed, sliced) arrays.
 
-## Element-wise Operations
+## Operation Pattern
 
-### Basic Arithmetic
-Binary operations on two arrays of the same shape.
+Most operations follow the same pattern:
 
-- **`numc_add(a, b, out)`**: `out = a + b`
-- **`numc_sub(a, b, out)`**: `out = a - b`
-- **`numc_mul(a, b, out)`**: `out = a * b`
-- **`numc_div(a, b, out)`**: `out = a / b`
-- **`numc_pow(a, b, out)`**: `out = a ^ b`
-- **`numc_fma(a, b, c, out)`**: `out = a * b + c` (Fused Multiply-Add)
+```c
+int result = numc_<op>(input_arrays..., output_array);
+```
 
-### Scalar Operations
-Operations involving one array and a scalar `double`.
+- The output array must be pre-allocated with the correct shape and dtype.
+- Returns `0` on success, a negative `NumcErrorCode` on failure.
+- Input and output arrays must have the same dtype (no implicit promotion).
 
-- **`numc_add_scalar(a, val, out)`**: `out = a + val`
-- **`numc_sub_scalar(a, val, out)`**: `out = a - val`
-- **`numc_mul_scalar(a, val, out)`**: `out = a * val`
-- **`numc_div_scalar(a, val, out)`**: `out = a / val`
+## Element-Wise Binary Operations
 
-These functions also have **in-place** versions:
-- `numc_add_scalar_inplace(a, val)`
-- `numc_sub_scalar_inplace(a, val)`
-- `numc_mul_scalar_inplace(a, val)`
-- `numc_div_scalar_inplace(a, val)`
+Binary operations apply to each corresponding pair of elements. Inputs must have compatible shapes (same shape, or broadcastable -- see [Broadcasting](Broadcasting)).
 
-### Unary Operations
-Unary operations that operate on a single input array.
+```c
+size_t shape[] = {2, 3};
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *b = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *out = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
 
-- **`numc_neg(a, out)`**: `out = -a`
-- **`numc_abs(a, out)`**: `out = |a|`
-- **`numc_sqrt(a, out)`**: `out = sqrt(a)`
-- **`numc_exp(a, out)`**: `out = exp(a)`
-- **`numc_log(a, out)`**: `out = ln(a)`
-- **`numc_clip(a, out, min, max)`**: `out = clip(a, min, max)`
+float da[] = {10, 20, 30, 40, 50, 60};
+float db[] = {1, 2, 3, 4, 5, 6};
+numc_array_write(a, da);
+numc_array_write(b, db);
 
-Each unary operation (except `clip`) also has an in-place version (e.g., `numc_neg_inplace(a)`).
+numc_add(a, b, out);   // [11, 22, 33, 44, 55, 66]
+numc_sub(a, b, out);   // [9, 18, 27, 36, 45, 54]
+numc_mul(a, b, out);   // [10, 40, 90, 160, 250, 360]
+numc_div(a, b, out);   // [10, 10, 10, 10, 10, 10]
+```
 
-### Comparison Operations
-Comparisons return an array of 0 or 1.
+| Function | Formula | Notes |
+|----------|---------|-------|
+| `numc_add(a, b, out)` | `out = a + b` | |
+| `numc_sub(a, b, out)` | `out = a - b` | |
+| `numc_mul(a, b, out)` | `out = a * b` | |
+| `numc_div(a, b, out)` | `out = a / b` | Integer division truncates |
+| `numc_pow(a, b, out)` | `out = a ^ b` | |
+| `numc_maximum(a, b, out)` | `out[i] = max(a[i], b[i])` | Per-element maximum |
+| `numc_minimum(a, b, out)` | `out[i] = min(a[i], b[i])` | Per-element minimum |
+| `numc_fma(a, b, c, out)` | `out = a * b + c` | Fused multiply-add |
 
-- **`numc_eq(a, b, out)`**: `out = a == b`
-- **`numc_gt(a, b, out)`**: `out = a > b`
-- **`numc_lt(a, b, out)`**: `out = a < b`
-- **`numc_ge(a, b, out)`**: `out = a >= b`
-- **`numc_le(a, b, out)`**: `out = a <= b`
+### Example: Element-Wise Maximum
 
-Also available with scalar values (e.g., `numc_gt_scalar(a, val, out)`).
+```c
+float da[] = {1, 5, 3, 8, 2, 7};
+float db[] = {4, 2, 6, 1, 9, 3};
+// ... (create and write arrays)
+numc_maximum(a, b, out);   // [4, 5, 6, 8, 9, 7]
+numc_minimum(a, b, out);   // [1, 2, 3, 1, 2, 3]
+```
+
+### Example: Fused Multiply-Add
+
+```c
+// out = a * b + c  (computed in one pass, better precision)
+numc_fma(a, b, c, out);
+```
+
+## Scalar Operations
+
+Operate on each element with a scalar `double` value. The scalar is automatically cast to the array's dtype.
+
+```c
+numc_add_scalar(a, 100.0, out);   // out = a + 100
+numc_sub_scalar(a, 5.0, out);     // out = a - 5
+numc_mul_scalar(a, 0.5, out);     // out = a * 0.5
+numc_div_scalar(a, 3.0, out);     // out = a / 3
+```
+
+### In-Place Scalar Operations
+
+Modify the array directly without needing an output array:
+
+```c
+numc_add_scalar_inplace(a, 1000.0);  // a += 1000
+numc_sub_scalar_inplace(a, 5.0);     // a -= 5
+numc_mul_scalar_inplace(a, 2.0);     // a *= 2
+numc_div_scalar_inplace(a, 10.0);    // a /= 10
+```
+
+## Unary Operations
+
+| Function | Formula | In-Place Version |
+|----------|---------|-----------------|
+| `numc_neg(a, out)` | `out = -a` | `numc_neg_inplace(a)` |
+| `numc_abs(a, out)` | `out = \|a\|` | `numc_abs_inplace(a)` |
+| `numc_sqrt(a, out)` | `out = sqrt(a)` | `numc_sqrt_inplace(a)` |
+| `numc_exp(a, out)` | `out = e^a` | `numc_exp_inplace(a)` |
+| `numc_log(a, out)` | `out = ln(a)` | `numc_log_inplace(a)` |
+| `numc_clip(a, out, min, max)` | `out = clamp(a, min, max)` | `numc_clip_inplace(a, min, max)` |
+
+### Example: Unary Operations
+
+```c
+float da[] = {1.0f, 2.0f, 4.0f, 8.0f};
+// ... create a and out ...
+
+numc_log(a, out);   // [0.0, 0.693, 1.386, 2.079]
+numc_exp(a, out);   // [2.718, 7.389, 54.598, 2980.958]
+numc_sqrt(a, out);  // [1.0, 1.414, 2.0, 2.828]
+```
+
+### Example: Clip
+
+Clamps values to a range:
+
+```c
+float da[] = {-5.0f, 0.0f, 3.0f, 10.0f};
+numc_clip(a, out, 0.0, 5.0);    // [0, 0, 3, 5]
+numc_clip_inplace(a, -1.0, 1.0); // [-1, 0, 1, 1]
+```
+
+### Integer Types with Math Functions
+
+`exp`, `log`, and `sqrt` on integer types cast through float internally, compute the result, then truncate back:
+
+```c
+// int32: exp([0, 1, 10])
+// Results: [1, 2, 22026]  (truncated from [1.0, 2.718, 22026.47])
+```
+
+## Comparison Operations
+
+Comparisons return arrays where each element is `1` (true) or `0` (false), in the same dtype as the inputs.
+
+| Function | Formula |
+|----------|---------|
+| `numc_eq(a, b, out)` | `out[i] = (a[i] == b[i])` |
+| `numc_gt(a, b, out)` | `out[i] = (a[i] > b[i])` |
+| `numc_lt(a, b, out)` | `out[i] = (a[i] < b[i])` |
+| `numc_ge(a, b, out)` | `out[i] = (a[i] >= b[i])` |
+| `numc_le(a, b, out)` | `out[i] = (a[i] <= b[i])` |
+
+### Scalar Comparisons
+
+```c
+numc_eq_scalar(a, 0.0, out);   // out[i] = (a[i] == 0)
+numc_gt_scalar(a, 5.0, out);   // out[i] = (a[i] > 5)
+numc_lt_scalar(a, 0.0, out);   // out[i] = (a[i] < 0)
+numc_ge_scalar(a, 1.0, out);   // out[i] = (a[i] >= 1)
+numc_le_scalar(a, 10.0, out);  // out[i] = (a[i] <= 10)
+```
+
+## Conditional Selection: `numc_where`
+
+Selects elements from two arrays based on a condition:
+
+```c
+// out[i] = cond[i] ? a[i] : b[i]
+numc_where(cond, a, b, out);
+```
+
+Any nonzero value in `cond` is treated as true.
 
 ## Reductions
 
 Reductions collapse one or more dimensions of an array.
 
-- **`numc_sum(a, out)`**: Full array sum.
-- **`numc_sum_axis(a, axis, keepdim, out)`**: Sum along the specified axis.
-- **`numc_mean(a, out)`**: Full array mean.
-- **`numc_mean_axis(a, axis, keepdim, out)`**: Mean along the specified axis.
-- **`numc_max(a, out)`**: Full array maximum value.
-- **`numc_max_axis(a, axis, keepdim, out)`**: Maximum value along an axis.
-- **`numc_min(a, out)`**: Full array minimum value.
-- **`numc_min_axis(a, axis, keepdim, out)`**: Minimum value along an axis.
+### Full Reductions
 
-## Search and Selection
+Reduce the entire array to a single value:
 
-- **`numc_argmax(a, out)`**: Index of the maximum element.
-- **`numc_argmin(a, out)`**: Index of the minimum element.
-- **`numc_where(cond, a, b, out)`**: `out[i] = cond[i] ? a[i] : b[i]`
+```c
+size_t shape[] = {2, 3};
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+float da[] = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
+numc_array_write(a, da);
 
-## Linear Algebra
+// Output must be a 1-element array
+NumcArray *scalar = numc_array_zeros(ctx, (size_t[]){1}, 1, NUMC_DTYPE_FLOAT32);
 
-- **`numc_dot(a, b, out)`**: Multi-purpose dot product with NumPy semantics.
-- **`numc_matmul(a, b, out)`**: High-performance matrix multiplication using SIMD kernels.
+numc_sum(a, scalar);   // 21.0
+numc_mean(a, scalar);  // 3.5
+numc_max(a, scalar);   // 6.0
+numc_min(a, scalar);   // 1.0
+```
+
+### Axis Reductions
+
+Reduce along a specific dimension:
+
+```c
+// a is shape (2, 3):
+// [[1, 2, 3],
+//  [4, 5, 6]]
+
+// Sum along axis 0 (reduce rows): shape (3,)
+NumcArray *out0 = numc_array_zeros(ctx, (size_t[]){3}, 1, NUMC_DTYPE_FLOAT32);
+numc_sum_axis(a, 0, /*keepdim=*/0, out0);
+// Result: [5, 7, 9]
+
+// Sum along axis 1 (reduce columns): shape (2,)
+NumcArray *out1 = numc_array_zeros(ctx, (size_t[]){2}, 1, NUMC_DTYPE_FLOAT32);
+numc_sum_axis(a, 1, /*keepdim=*/0, out1);
+// Result: [6, 15]
+```
+
+### `keepdim` Parameter
+
+When `keepdim=1`, the reduced axis is kept with size 1 instead of removed:
+
+```c
+// Sum axis=0, keepdim=1: shape (2,3) -> (1,3)
+NumcArray *kd = numc_array_zeros(ctx, (size_t[]){1, 3}, 2, NUMC_DTYPE_FLOAT32);
+numc_sum_axis(a, 0, /*keepdim=*/1, kd);
+// Result: [[5, 7, 9]]
+```
+
+This is useful for broadcasting the result back against the original array.
+
+### 3D Axis Reductions
+
+Works on any number of dimensions:
+
+```c
+// b is shape (2, 3, 4)
+// Sum along axis 1: shape (2, 3, 4) -> (2, 4)
+NumcArray *out3d = numc_array_zeros(ctx, (size_t[]){2, 4}, 2, NUMC_DTYPE_INT32);
+numc_sum_axis(b, 1, 0, out3d);
+```
+
+### Available Reduction Functions
+
+| Full Reduction | Axis Reduction | Description |
+|---------------|----------------|-------------|
+| `numc_sum(a, out)` | `numc_sum_axis(a, axis, keepdim, out)` | Sum of elements |
+| `numc_mean(a, out)` | `numc_mean_axis(a, axis, keepdim, out)` | Mean of elements |
+| `numc_max(a, out)` | `numc_max_axis(a, axis, keepdim, out)` | Maximum value |
+| `numc_min(a, out)` | `numc_min_axis(a, axis, keepdim, out)` | Minimum value |
+
+## Argmax / Argmin
+
+Find the index of the maximum or minimum element. Output must be an integer type (`INT64` recommended):
+
+```c
+// Full argmax/argmin (flattened index)
+NumcArray *idx = numc_array_zeros(ctx, (size_t[]){1}, 1, NUMC_DTYPE_INT64);
+numc_argmax(a, idx);   // Index of max element in flattened array
+numc_argmin(a, idx);   // Index of min element in flattened array
+
+// Axis argmax/argmin
+// a is shape (2, 3) -> argmax along axis=1 gives shape (2,)
+NumcArray *aidx = numc_array_zeros(ctx, (size_t[]){2}, 1, NUMC_DTYPE_INT64);
+numc_argmax_axis(a, 1, 0, aidx);   // [2, 2] (column index of max in each row)
+```
+
+## Matrix Multiplication
+
+### `numc_matmul`
+
+High-performance matrix multiply with SIMD-optimized kernels:
+
+```c
+// A (2x3) @ B (3x2) = C (2x2)
+size_t sa[] = {2, 3}, sb[] = {3, 2}, sc[] = {2, 2};
+NumcArray *a = numc_array_create(ctx, sa, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *c = numc_array_zeros(ctx, sc, 2, NUMC_DTYPE_FLOAT32);
+
+float da[] = {1, 2, 3, 4, 5, 6};
+float db[] = {1, 2, 3, 4, 5, 6};
+numc_array_write(a, da);
+numc_array_write(b, db);
+
+numc_matmul(a, b, c);
+// c = [[22, 28], [49, 64]]
+```
+
+numc automatically selects the fastest kernel based on matrix size:
+1. **GEMMSUP** for small matrices (unpacked SIMD, avoids packing overhead)
+2. **Packed GEMM** for large matrices (Goto's 5-loop algorithm with cache blocking)
+3. **Naive fallback** for non-SIMD platforms
+
+### `numc_dot`
+
+Multi-purpose dot product with NumPy semantics. Behavior depends on input dimensions:
+
+```c
+// 1D * 1D: inner product -> scalar
+NumcArray *out = numc_array_zeros(ctx, (size_t[]){1}, 1, NUMC_DTYPE_FLOAT32);
+numc_dot(vec_a, vec_b, out);
+
+// 2D * 2D: matrix multiplication (same as numc_matmul)
+numc_dot(mat_a, mat_b, out);
+
+// ND * 1D: sum-product over last axis of a and b
+numc_dot(matrix, vector, out);
+
+// 0D * ND: scalar multiplication
+numc_dot(scalar, matrix, out);
+```
+
+### `numc_matmul_naive`
+
+Triple-loop reference implementation. Slower but useful for validation:
+
+```c
+numc_matmul_naive(a, b, c);
+```

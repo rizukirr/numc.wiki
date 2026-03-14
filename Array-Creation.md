@@ -1,73 +1,180 @@
-# Array Creation and Properties
+# Array Creation
 
-`NumcArray` is the primary N-dimensional tensor type in `numc`. It supports multiple data types, contiguous and non-contiguous layouts, and zero-copy geometry.
+`NumcArray` is the core tensor type. It supports N-dimensional data with any of the 10 numeric types, contiguous and non-contiguous memory layouts, and zero-copy views.
 
-## Array Creation
+## Creating Arrays
 
-### `numc_array_create`
+### Uninitialized: `numc_array_create`
+
+Creates an array with uninitialized memory. Fastest option -- use when you plan to fill it immediately.
+
 ```c
-NumcArray *numc_array_create(NumcCtx *ctx, const size_t *shape, size_t dim, NumcDType dtype);
+size_t shape[] = {2, 3};
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+// a contains garbage data -- write before reading!
 ```
-Creates an uninitialized array with the given shape and data type.
 
-### `numc_array_zeros`
+The second argument (`shape`) is an array of dimension sizes, and the third (`2`) is the number of dimensions.
+
+### Zero-Filled: `numc_array_zeros`
+
+Creates an array with all elements set to zero:
+
 ```c
-NumcArray *numc_array_zeros(NumcCtx *ctx, const size_t *shape, size_t dim, NumcDType dtype);
+NumcArray *z = numc_array_zeros(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_INT32);
+// All elements are 0
 ```
-Creates an array with all elements set to zero.
 
-### `numc_array_fill`
+### Constant-Filled: `numc_array_fill`
+
+Creates an array where every element has the same value. The value pointer must match the dtype:
+
 ```c
-NumcArray *numc_array_fill(NumcCtx *ctx, const size_t *shape, size_t dim, NumcDType dtype, const void *value);
-```
-Creates an array with all elements set to a specific value.
+// Float32 array filled with 3.14
+float val = 3.14f;
+NumcArray *f = numc_array_fill(ctx, (size_t[]){2, 4}, 2,
+                                NUMC_DTYPE_FLOAT32, &val);
 
-### `numc_array_copy`
+// Int32 array filled with 42
+int32_t ival = 42;
+NumcArray *g = numc_array_fill(ctx, (size_t[]){5}, 1,
+                                NUMC_DTYPE_INT32, &ival);
+```
+
+Tip: for inline float values, use a compound literal:
 ```c
-NumcArray *numc_array_copy(const NumcArray *arr);
+NumcArray *f = numc_array_fill(ctx, shape, 2, NUMC_DTYPE_FLOAT32,
+                                &(float){2.0f});
 ```
-Deep-copy an array within the same context.
 
-### `numc_array_write`
+### Scalar (0-D): Pass `NULL` Shape
+
+To create a scalar (0-dimensional) array:
+
 ```c
-void numc_array_write(NumcArray *arr, const void *data);
+float val = 10.0f;
+NumcArray *scalar = numc_array_fill(ctx, NULL, 0, NUMC_DTYPE_FLOAT32, &val);
 ```
-Copy raw bytes into the array's data buffer.
 
-## Shape Manipulation
+### Deep Copy: `numc_array_copy`
 
-### `numc_array_reshape` (In-place)
+Creates a new array with the same shape, dtype, and data as the original:
+
 ```c
-int numc_array_reshape(NumcArray *arr, const size_t *new_shape, size_t new_dim);
+NumcArray *original = numc_array_rand(ctx, (size_t[]){4, 4}, 2,
+                                       NUMC_DTYPE_FLOAT64);
+NumcArray *copy = numc_array_copy(original);
+// Modifying copy does not affect original
 ```
-Reshapes the array in-place. Total element count must stay the same.
 
-### `numc_array_transpose` (In-place)
+The copy is allocated in the same context as the original.
+
+## Writing Data: `numc_array_write`
+
+Copies raw bytes from a buffer into the array's data. The buffer must contain exactly `numc_array_size(arr) * numc_array_elem_size(arr)` bytes in row-major order:
+
 ```c
-int numc_array_transpose(NumcArray *arr, const size_t *axes);
-```
-Swap dimensions of an array in-place. Axes is an array of dimension indices in the new order.
+// 1D array
+size_t shape1[] = {4};
+NumcArray *a = numc_array_create(ctx, shape1, 1, NUMC_DTYPE_FLOAT32);
+float data1[] = {1.0f, 2.0f, 3.0f, 4.0f};
+numc_array_write(a, data1);
 
-### `numc_array_slice` (View)
+// 2D array (row-major: rows are contiguous)
+size_t shape2[] = {2, 3};
+NumcArray *b = numc_array_create(ctx, shape2, 2, NUMC_DTYPE_INT32);
+int32_t data2[] = {1, 2, 3,    // row 0
+                   4, 5, 6};   // row 1
+numc_array_write(b, data2);
+
+// 3D array
+size_t shape3[] = {2, 2, 4};
+NumcArray *c = numc_array_create(ctx, shape3, 3, NUMC_DTYPE_INT32);
+int32_t data3[][2][4] = {
+    {{1, 2, 3, 4}, {5, 6, 7, 8}},
+    {{9, 10, 11, 12}, {13, 14, 15, 16}},
+};
+numc_array_write(c, data3);
+```
+
+## Random Arrays
+
+See [Random Initialization](Random-Initialization) for `numc_array_rand`, `numc_array_randn`, and weight initializers.
+
 ```c
-NumcArray *numc_array_slice(const NumcArray *arr, NumcSlice *slice);
+// Quick preview
+NumcArray *r = numc_array_rand(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_FLOAT32);
+// Each element is uniform random in [0, 1)
 ```
-Returns a zero-copy view of the sliced array. Use the `NUMC_SLICE` macro for convenience.
 
-## Properties
+## Reading Array Properties
 
-- **`numc_array_size(arr)`**: Total number of elements.
-- **`numc_array_ndim(arr)`**: Number of dimensions.
-- **`numc_array_dtype(arr)`**: Data type (`NumcDType`).
-- **`numc_array_data(arr)`**: Raw pointer to the data buffer.
-- **`numc_array_shape(arr, buffer)`**: Copies the shape into a buffer.
-- **`numc_array_strides(arr, buffer)`**: Copies byte-strides into a buffer.
-- **`numc_array_is_contiguous(arr)`**: Returns `true` if the layout is contiguous.
-
-## Utilities
-
-### `numc_array_print`
 ```c
-void numc_array_print(const NumcArray *array);
+NumcArray *a = numc_array_fill(ctx, (size_t[]){2, 3, 4}, 3,
+                                NUMC_DTYPE_FLOAT32, &(float){1.0f});
+
+// Number of dimensions
+size_t ndim = numc_array_ndim(a);       // 3
+
+// Total number of elements
+size_t size = numc_array_size(a);       // 24 (2*3*4)
+
+// Allocated capacity in elements
+size_t cap = numc_array_capacity(a);    // >= 24
+
+// Size of one element in bytes
+size_t es = numc_array_elem_size(a);    // 4 (sizeof(float))
+
+// Data type
+NumcDType dt = numc_array_dtype(a);     // NUMC_DTYPE_FLOAT32
+
+// Raw data pointer
+void *ptr = numc_array_data(a);
+
+// Is the memory layout contiguous?
+bool contig = numc_array_is_contiguous(a);  // true (freshly created)
 ```
-Prints the contents of an array to `stdout`.
+
+### Shape and Strides
+
+Shape and strides are copied into a buffer you provide:
+
+```c
+size_t ndim = numc_array_ndim(a);
+size_t shape[ndim], strides[ndim];
+
+numc_array_shape(a, shape);
+// shape = {2, 3, 4}
+
+numc_array_strides(a, strides);
+// strides = {48, 16, 4} (bytes: 3*4*4, 4*4, 4)
+```
+
+Strides are in **bytes**, not elements. For a contiguous float32 array with shape `{2, 3, 4}`:
+- `strides[2] = 4` (one float32)
+- `strides[1] = 16` (4 elements * 4 bytes)
+- `strides[0] = 48` (3 * 4 elements * 4 bytes)
+
+## Printing
+
+```c
+numc_array_print(a);
+```
+
+Prints the array contents to stdout in a nested bracket format similar to NumPy.
+
+## Accessing Raw Data
+
+Use `numc_array_data()` to get a pointer to the raw data buffer, then cast to the appropriate type:
+
+```c
+NumcArray *a = numc_array_create(ctx, (size_t[]){4}, 1, NUMC_DTYPE_FLOAT32);
+float data[] = {1.0f, 2.0f, 3.0f, 4.0f};
+numc_array_write(a, data);
+
+float *raw = (float *)numc_array_data(a);
+printf("First element: %f\n", raw[0]);  // 1.0
+printf("Last element: %f\n", raw[3]);   // 4.0
+```
+
+> **Warning:** Only index raw data directly if the array is contiguous (`numc_array_is_contiguous(a) == true`). Non-contiguous arrays (from transpose or slice) have non-trivial strides, so flat indexing will access wrong elements.
