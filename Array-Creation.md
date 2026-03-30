@@ -97,6 +97,34 @@ int32_t data3[][2][4] = {
 numc_array_write(c, data3);
 ```
 
+## One-Hot Encoding: `numc_one_hot`
+
+Creates a 2-D one-hot encoded array from a 1-D integer label array. Essential for classification tasks in neural networks (e.g., encoding MNIST digit labels for cross-entropy loss).
+
+```c
+// Labels: [0, 2, 1, 3] with 4 classes
+int32_t data[] = {0, 2, 1, 3};
+NumcArray *labels = numc_array_create(ctx, (size_t[]){4}, 1, NUMC_DTYPE_INT32);
+numc_array_write(labels, data);
+
+NumcArray *oh = numc_one_hot(ctx, labels, 4, NUMC_DTYPE_FLOAT32);
+// Shape: (4, 4)
+// [[1, 0, 0, 0],
+//  [0, 0, 1, 0],
+//  [0, 1, 0, 0],
+//  [0, 0, 0, 1]]
+```
+
+**Parameters:**
+- `labels` -- 1-D array with any integer dtype (int8 through uint64)
+- `num_classes` -- number of columns in the output
+- `dtype` -- output dtype (must be `NUMC_DTYPE_FLOAT32` or `NUMC_DTYPE_FLOAT64`)
+
+**Behavior:**
+- Out-of-bounds or negative label values produce an all-zero row (no error)
+- OpenMP parallelized for batches larger than 100K rows
+- Works with non-contiguous label arrays (e.g., sliced views)
+
 ## Random Arrays
 
 See [Random Initialization](Random-Initialization) for `numc_array_rand`, `numc_array_randn`, and weight initializers.
