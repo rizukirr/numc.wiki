@@ -126,6 +126,29 @@ numc_clip_inplace(a, -1.0, 1.0); // [-1, 0, 1, 1]
 // Results: [1, 2, 22026]  (truncated from [1.0, 2.718, 22026.47])
 ```
 
+## Activation Functions
+
+| Function | Formula | In-Place Version |
+|----------|---------|-----------------|
+| `numc_tanh(a, out)` | `out = tanh(a)` | `numc_tanh_inplace(a)` |
+| `numc_sigmoid(a, out)` | `out = 1 / (1 + exp(-a))` | `numc_sigmoid_inplace(a)` |
+
+Both activations support all 10 dtypes. Float32/float64 use a numerically-stable split formula and ISA-optimized vector kernels (AVX2, AVX-512, NEON, SVE, RVV). Integer dtypes cast through float, compute, then truncate back — useful for testing pipelines but rarely meaningful in practice.
+
+```c
+float da[] = {-2.0f, -0.5f, 0.0f, 0.5f, 2.0f};
+// ... create a and out (shape {5}, FLOAT32) ...
+
+numc_tanh(a, out);     // [-0.964, -0.462, 0.0, 0.462, 0.964]
+numc_sigmoid(a, out);  // [0.119,  0.378, 0.5, 0.622, 0.881]
+
+// In-place variants overwrite a:
+numc_tanh_inplace(a);
+numc_sigmoid_inplace(a);
+```
+
+Saturation behavior: both functions are bounded — `tanh` saturates to `±1`, `sigmoid` saturates to `[0, 1]`. Extremes (e.g. `a = 1e30`) produce the asymptote without overflow.
+
 ## Comparison Operations
 
 Comparisons return arrays where each element is `1` (true) or `0` (false), in the same dtype as the inputs.
