@@ -35,7 +35,7 @@ The project includes `run.sh` for common workflows:
 ./run.sh debug       # Debug build with ASan, runs demos
 ./run.sh release     # Optimized Release build
 ./run.sh test        # Debug build, runs all tests
-./run.sh bench       # Release build, benchmarks against NumPy
+./run.sh bench       # Release build, runs the benchmark suite
 ./run.sh check       # CI simulation: format + lint + test
 ./run.sh clean       # Remove all build directories
 ```

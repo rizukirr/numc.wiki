@@ -151,7 +151,15 @@ Saturation behavior: both functions are bounded — `tanh` saturates to `±1`, `
 
 ## Comparison Operations
 
-Comparisons return arrays where each element is `1` (true) or `0` (false), in the same dtype as the inputs.
+Comparisons write `1` (true) or `0` (false) into the output. The two inputs
+must share a dtype, and **`out` must be `uint8`** — passing any other output
+dtype returns `NUMC_ERR_TYPE`. The `uint8` result can be fed directly to
+`numc_where` as a condition mask (see below).
+
+```c
+NumcArray *mask = numc_array_zeros(ctx, shape, ndim, NUMC_DTYPE_UINT8);
+numc_gt(a, b, mask);   // mask[i] = (a[i] > b[i])
+```
 
 | Function | Formula |
 |----------|---------|
@@ -178,6 +186,16 @@ Selects elements from two arrays based on a condition:
 ```c
 // out[i] = cond[i] ? a[i] : b[i]
 numc_where(cond, a, b, out);
+```
+
+`a`, `b`, and `out` must share a dtype. `cond` must be **either that same
+dtype or `uint8`** — the `uint8` case lets a comparison mask drive the
+selection directly:
+
+```c
+NumcArray *mask = numc_array_zeros(ctx, shape, ndim, NUMC_DTYPE_UINT8);
+numc_gt(a, b, mask);          // mask = (a > b), uint8
+numc_where(mask, a, b, out);  // out[i] = mask[i] ? a[i] : b[i]
 ```
 
 Any nonzero value in `cond` is treated as true.
@@ -303,7 +321,7 @@ numc automatically selects the fastest kernel based on matrix size:
 
 ### `numc_dot`
 
-Multi-purpose dot product with NumPy semantics. Behavior depends on input dimensions:
+Multi-purpose dot product. Behavior depends on input dimensions:
 
 ```c
 // 1D * 1D: inner product -> scalar
