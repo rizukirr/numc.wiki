@@ -4,47 +4,40 @@
 
 ## Creating Arrays
 
-### Uninitialized: `numc_array_create`
-
-Creates an array with uninitialized memory. Fastest option -- use when you plan to fill it immediately.
+### `numc_array_create`
 
 ```c
-size_t shape[] = {2, 3};
-NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
-// a contains garbage data -- write before reading!
+NumcArray *numc_array_create(NumcCtx *ctx, const size_t *shape, size_t dim,
+                             NumcDType dtype, const void *value);
 ```
 
-The second argument (`shape`) is an array of dimension sizes, and the third (`2`) is the number of dimensions.
-
-### Zero-Filled: `numc_array_zeros`
-
-Creates an array with all elements set to zero:
+Pass `nullptr` as the default to fill the array with zeros:
 
 ```c
-NumcArray *z = numc_array_zeros(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_INT32);
+size_t shape[] = {3, 3};
+NumcArray *z = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32, nullptr);
 // All elements are 0
 ```
 
-### Constant-Filled: `numc_array_fill`
-
-Creates an array where every element has the same value. The value pointer must match the dtype:
+Pass a pointer to a value to set every element to it. The value must match the dtype:
 
 ```c
 // Float32 array filled with 3.14
 float val = 3.14f;
-NumcArray *f = numc_array_fill(ctx, (size_t[]){2, 4}, 2,
-                                NUMC_DTYPE_FLOAT32, &val);
+NumcArray *f = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, &val);
 
 // Int32 array filled with 42
-int32_t ival = 42;
-NumcArray *g = numc_array_fill(ctx, (size_t[]){5}, 1,
-                                NUMC_DTYPE_INT32, &ival);
+NumcArray *g = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32,
+                                 &(int32_t){42});
 ```
 
-Tip: for inline float values, use a compound literal:
+### Inline shapes: `NUMC_SHAPE`
+
+`NUMC_SHAPE` expands to a shape and its number of dimensions, so it replaces two arguments:
+
 ```c
-NumcArray *f = numc_array_fill(ctx, shape, 2, NUMC_DTYPE_FLOAT32,
-                                &(float){2.0f});
+NumcArray *a = numc_array_create(ctx, NUMC_SHAPE(2, 3), NUMC_DTYPE_FLOAT32,
+                                 nullptr);
 ```
 
 ### Scalar (0-D): Pass `NULL` Shape
@@ -53,7 +46,7 @@ To create a scalar (0-dimensional) array:
 
 ```c
 float val = 10.0f;
-NumcArray *scalar = numc_array_fill(ctx, NULL, 0, NUMC_DTYPE_FLOAT32, &val);
+NumcArray *scalar = numc_array_create(ctx, NULL, 0, NUMC_DTYPE_FLOAT32, &val);
 ```
 
 ### Deep Copy: `numc_array_copy`
@@ -76,20 +69,20 @@ Copies raw bytes from a buffer into the array's data. The buffer must contain ex
 ```c
 // 1D array
 size_t shape1[] = {4};
-NumcArray *a = numc_array_create(ctx, shape1, 1, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, shape1, 1, NUMC_DTYPE_FLOAT32, nullptr);
 float data1[] = {1.0f, 2.0f, 3.0f, 4.0f};
 numc_array_write(a, data1);
 
 // 2D array (row-major: rows are contiguous)
 size_t shape2[] = {2, 3};
-NumcArray *b = numc_array_create(ctx, shape2, 2, NUMC_DTYPE_INT32);
+NumcArray *b = numc_array_create(ctx, shape2, 2, NUMC_DTYPE_INT32, nullptr);
 int32_t data2[] = {1, 2, 3,    // row 0
                    4, 5, 6};   // row 1
 numc_array_write(b, data2);
 
 // 3D array
 size_t shape3[] = {2, 2, 4};
-NumcArray *c = numc_array_create(ctx, shape3, 3, NUMC_DTYPE_INT32);
+NumcArray *c = numc_array_create(ctx, shape3, 3, NUMC_DTYPE_INT32, nullptr);
 int32_t data3[][2][4] = {
     {{1, 2, 3, 4}, {5, 6, 7, 8}},
     {{9, 10, 11, 12}, {13, 14, 15, 16}},
@@ -104,7 +97,7 @@ Creates a 2-D one-hot encoded array from a 1-D integer label array. Essential fo
 ```c
 // Labels: [0, 2, 1, 3] with 4 classes
 int32_t data[] = {0, 2, 1, 3};
-NumcArray *labels = numc_array_create(ctx, (size_t[]){4}, 1, NUMC_DTYPE_INT32);
+NumcArray *labels = numc_array_create(ctx, (size_t[]){4}, 1, NUMC_DTYPE_INT32, nullptr);
 numc_array_write(labels, data);
 
 NumcArray *oh = numc_one_hot(ctx, labels, 4, NUMC_DTYPE_FLOAT32);
@@ -138,8 +131,8 @@ NumcArray *r = numc_array_rand(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_FLOAT32);
 ## Reading Array Properties
 
 ```c
-NumcArray *a = numc_array_fill(ctx, (size_t[]){2, 3, 4}, 3,
-                                NUMC_DTYPE_FLOAT32, &(float){1.0f});
+NumcArray *a = numc_array_create(ctx, (size_t[]){2, 3, 4}, 3,
+                                  NUMC_DTYPE_FLOAT32, &(float){1.0f});
 
 // Number of dimensions
 size_t ndim = numc_array_ndim(a);       // 3
@@ -196,7 +189,7 @@ Prints the array contents to stdout in a nested bracket format similar to NumPy.
 Use `numc_array_data()` to get a pointer to the raw data buffer, then cast to the appropriate type:
 
 ```c
-NumcArray *a = numc_array_create(ctx, (size_t[]){4}, 1, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, (size_t[]){4}, 1, NUMC_DTYPE_FLOAT32, nullptr);
 float data[] = {1.0f, 2.0f, 3.0f, 4.0f};
 numc_array_write(a, data);
 

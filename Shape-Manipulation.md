@@ -10,7 +10,7 @@ Changes the shape of an array without moving data. The total number of elements 
 
 ```c
 size_t shape[] = {2, 3};
-NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32);
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32, nullptr);
 int32_t data[] = {1, 2, 3, 4, 5, 6};
 numc_array_write(a, data);
 // a is [[1, 2, 3], [4, 5, 6]]
@@ -46,7 +46,7 @@ Swaps dimensions by reordering axes. This is a zero-copy view -- only metadata (
 
 ```c
 size_t shape[] = {2, 3};
-NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32);
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32, nullptr);
 int32_t data[] = {1, 2, 3, 4, 5, 6};
 numc_array_write(a, data);
 // a = [[1, 2, 3], [4, 5, 6]]
@@ -92,7 +92,7 @@ Extracts a sub-range along one axis. Returns a **zero-copy view** -- the slice s
 
 ```c
 size_t shape[] = {2, 3};
-NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32);
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32, nullptr);
 int32_t data[] = {10, 20, 30, 40, 50, 60};
 numc_array_write(a, data);
 // a = [[10, 20, 30], [40, 50, 60]]
@@ -161,7 +161,7 @@ NumcCtx *ctx = numc_ctx_create();
 
 // Create a 2x3 array
 size_t shape[] = {2, 3};
-NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32);
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32, nullptr);
 int32_t data[] = {1, 2, 3, 4, 5, 6};
 numc_array_write(a, data);
 numc_array_print(a);

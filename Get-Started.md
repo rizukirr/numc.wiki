@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - **CMake** 3.25 or higher
-- **C23 compiler**: GCC 13+, Clang 17+, or MSVC with `/std:clatest`
+- **C23 compiler**: GCC 14+, Clang 19+, or `clang-cl` on Windows. MSVC projects can include and link numc, but `cl.exe` cannot compile numc itself
 - **OpenMP** (optional but recommended for parallelism)
 
 ## Build from Source
@@ -24,7 +24,6 @@ sudo cmake --install build
 | `NUMC_WERROR` | OFF | Treat compiler warnings as errors |
 | `NUMC_OPTIMIZE_NATIVE` | ON | Use `-march=native` for best SIMD on your hardware |
 | `NUMC_BUILD_TESTS` | ON (standalone) | Build the test suite |
-| `NUMC_BUILD_EXAMPLES` | OFF | Build example programs |
 | `NUMC_BUILD_BENCHMARKS` | OFF | Build benchmark suite |
 
 ### Using the Helper Script
@@ -69,12 +68,12 @@ int main() {
 
   // Step 2: Create arrays
   size_t shape[] = {2, 3};
-  NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+  NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
   float data[] = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
   numc_array_write(a, data);
 
   // Step 3: Perform operations
-  NumcArray *out = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+  NumcArray *out = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
   numc_mul_scalar(a, 2.0, out);  // out = a * 2
 
   printf("a:\n");

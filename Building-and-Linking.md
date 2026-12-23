@@ -71,7 +71,7 @@ gcc main.c $(pkg-config --cflags --libs numc) -o demo
 
 ## Compiler Selection
 
-numc supports GCC, Clang, and MSVC. To select a compiler:
+numc builds with GCC 14+, Clang 19+, or `clang-cl` on Windows. MSVC projects can include and link numc, but `cl.exe` cannot compile numc itself. To select a compiler:
 
 ```bash
 # Use Clang
@@ -79,6 +79,9 @@ CC=clang cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
 # Use GCC
 CC=gcc cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+# Use clang-cl, from a Visual Studio developer prompt
+cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=clang-cl -DCMAKE_BUILD_TYPE=Release
 ```
 
 ## Build Types

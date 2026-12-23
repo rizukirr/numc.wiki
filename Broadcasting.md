@@ -28,9 +28,9 @@ If arrays have different numbers of dimensions, the smaller array is padded with
 
 ```c
 size_t sa[] = {1, 4}, sb[] = {3, 4}, so[] = {3, 4};
-NumcArray *a = numc_array_create(ctx, sa, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *out = numc_array_zeros(ctx, so, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, sa, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *out = numc_array_create(ctx, so, 2, NUMC_DTYPE_FLOAT32, nullptr);
 
 float da[] = {1, 2, 3, 4};
 float db[] = {10, 20, 30, 40,
@@ -53,9 +53,9 @@ numc_add(a, b, out);
 
 ```c
 size_t sa[] = {3, 1}, sb[] = {1, 4}, so[] = {3, 4};
-NumcArray *a = numc_array_create(ctx, sa, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *out = numc_array_zeros(ctx, so, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, sa, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *out = numc_array_create(ctx, so, 2, NUMC_DTYPE_FLOAT32, nullptr);
 
 float da[] = {1, 2, 3};
 float db[] = {10, 20, 30, 40};
@@ -80,9 +80,9 @@ When arrays have different numbers of dimensions, the smaller one is treated as 
 
 ```c
 size_t sa[] = {4}, sb[] = {3, 4}, so[] = {3, 4};
-NumcArray *a = numc_array_create(ctx, sa, 1, NUMC_DTYPE_FLOAT32);
-NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *out = numc_array_zeros(ctx, so, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, sa, 1, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *out = numc_array_create(ctx, so, 2, NUMC_DTYPE_FLOAT32, nullptr);
 
 float da[] = {1, 2, 3, 4};
 float db[] = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120};

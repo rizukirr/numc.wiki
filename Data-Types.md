@@ -38,13 +38,13 @@ numc supports 10 numeric types covering all common integer and floating-point wi
 
 ```c
 // This works: same dtype
-NumcArray *a = numc_array_zeros(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *b = numc_array_zeros(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *out = numc_array_zeros(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *b = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *out = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
 numc_add(a, b, out);  // OK
 
 // This fails: dtype mismatch
-NumcArray *c = numc_array_zeros(ctx, shape, 2, NUMC_DTYPE_INT32);
+NumcArray *c = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32, nullptr);
 numc_add(a, c, out);  // Returns NUMC_ERR_TYPE
 ```
 
@@ -56,23 +56,11 @@ size_t numc_dtype_size(NumcDType dt);
 ```
 Returns the size of one element in bytes. Example: `numc_dtype_size(NUMC_DTYPE_FLOAT32)` returns `4`.
 
-### `numc_dtype_align`
-```c
-size_t numc_dtype_align(NumcDType dt);
-```
-Returns the alignment requirement of one element in bytes.
-
 ### `numc_dtype_is_float`
 ```c
 bool numc_dtype_is_float(NumcDType dt);
 ```
 Returns `true` for `FLOAT32` and `FLOAT64`.
-
-### `numc_dtype_is_signed`
-```c
-bool numc_dtype_is_signed(NumcDType dt);
-```
-Returns `true` for all signed types (INT8/16/32/64 and FLOAT32/64). Returns `false` for UINT types.
 
 ## Integer Overflow Behavior
 

@@ -9,7 +9,7 @@
 - **Arena memory management** -- all arrays are owned by a context. Free the context, free everything. No leaks.
 - **SIMD-accelerated** -- AVX2, AVX-512, NEON, SVE/SVE2, and RISC-V Vector with automatic dispatch.
 - **NumPy-compatible broadcasting** -- binary operations broadcast shapes just like NumPy.
-- **Cross-platform** -- compiles on GCC, Clang, and MSVC. Runs on x86, ARM, and RISC-V.
+- **Cross-platform** -- builds with GCC, Clang, and `clang-cl`, and links into MSVC projects. Runs on x86, ARM, and RISC-V.
 
 ## Quick Example
 
@@ -23,18 +23,18 @@ int main() {
 
   // Create a 3x3 matrix filled with 2.0
   size_t shape[] = {3, 3};
-  NumcArray *a = numc_array_fill(ctx, shape, 2, NUMC_DTYPE_FLOAT32,
-                                 &(float){2.0f});
+  NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32,
+                                   &(float){2.0f});
 
   // Create a random 3x3 matrix
   NumcArray *b = numc_array_rand(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
 
   // Element-wise addition
-  NumcArray *sum = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+  NumcArray *sum = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
   numc_add(a, b, sum);
 
   // Matrix multiplication
-  NumcArray *prod = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+  NumcArray *prod = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
   numc_matmul(a, b, prod);
 
   printf("a + b:\n");
@@ -56,7 +56,7 @@ int main() {
 
 ### Core Concepts
 - **[Context and Lifecycle](Context-Lifecycle)** -- How arena-based memory management works.
-- **[Array Creation](Array-Creation)** -- Creating arrays: `zeros`, `fill`, `rand`, `copy`, `write`.
+- **[Array Creation](Array-Creation)** -- Creating arrays: `create`, `rand`, `copy`, `write`.
 - **[Data Types](Data-Types)** -- The 10 supported numeric types and how to choose.
 
 ### Operations

@@ -120,8 +120,8 @@ size_t batch = 32, in = 784, out = 256;
 // Initialize weights and biases
 NumcArray *W = numc_array_random_he(ctx, (size_t[]){in, out}, 2,
                                      NUMC_DTYPE_FLOAT32, in);
-NumcArray *b = numc_array_zeros(ctx, (size_t[]){1, out}, 2,
-                                 NUMC_DTYPE_FLOAT32);
+NumcArray *b = numc_array_create(ctx, (size_t[]){1, out}, 2,
+                                  NUMC_DTYPE_FLOAT32, nullptr);
 
 // Input batch
 NumcArray *X = numc_array_rand(ctx, (size_t[]){batch, in}, 2,
@@ -129,7 +129,7 @@ NumcArray *X = numc_array_rand(ctx, (size_t[]){batch, in}, 2,
 
 // Forward pass: Y = X @ W + b (with broadcasting on b)
 NumcArray *Y = numc_array_create(ctx, (size_t[]){batch, out}, 2,
-                                  NUMC_DTYPE_FLOAT32);
+                                  NUMC_DTYPE_FLOAT32, nullptr);
 numc_matmul(X, W, Y);
 numc_add(Y, b, Y);  // b broadcasts from (1, 256) to (32, 256)
 

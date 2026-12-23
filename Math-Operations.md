@@ -20,9 +20,9 @@ Binary operations apply to each corresponding pair of elements. Inputs must have
 
 ```c
 size_t shape[] = {2, 3};
-NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *b = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *out = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *b = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *out = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
 
 float da[] = {10, 20, 30, 40, 50, 60};
 float db[] = {1, 2, 3, 4, 5, 6};
@@ -157,7 +157,7 @@ dtype returns `NUMC_ERR_TYPE`. The `uint8` result can be fed directly to
 `numc_where` as a condition mask (see below).
 
 ```c
-NumcArray *mask = numc_array_zeros(ctx, shape, ndim, NUMC_DTYPE_UINT8);
+NumcArray *mask = numc_array_create(ctx, shape, ndim, NUMC_DTYPE_UINT8, nullptr);
 numc_gt(a, b, mask);   // mask[i] = (a[i] > b[i])
 ```
 
@@ -193,7 +193,7 @@ dtype or `uint8`** — the `uint8` case lets a comparison mask drive the
 selection directly:
 
 ```c
-NumcArray *mask = numc_array_zeros(ctx, shape, ndim, NUMC_DTYPE_UINT8);
+NumcArray *mask = numc_array_create(ctx, shape, ndim, NUMC_DTYPE_UINT8, nullptr);
 numc_gt(a, b, mask);          // mask = (a > b), uint8
 numc_where(mask, a, b, out);  // out[i] = mask[i] ? a[i] : b[i]
 ```
@@ -210,12 +210,12 @@ Reduce the entire array to a single value:
 
 ```c
 size_t shape[] = {2, 3};
-NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
 float da[] = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
 numc_array_write(a, da);
 
 // Output must be a 1-element array
-NumcArray *scalar = numc_array_zeros(ctx, (size_t[]){1}, 1, NUMC_DTYPE_FLOAT32);
+NumcArray *scalar = numc_array_create(ctx, (size_t[]){1}, 1, NUMC_DTYPE_FLOAT32, nullptr);
 
 numc_sum(a, scalar);   // 21.0
 numc_mean(a, scalar);  // 3.5
@@ -233,12 +233,12 @@ Reduce along a specific dimension:
 //  [4, 5, 6]]
 
 // Sum along axis 0 (reduce rows): shape (3,)
-NumcArray *out0 = numc_array_zeros(ctx, (size_t[]){3}, 1, NUMC_DTYPE_FLOAT32);
+NumcArray *out0 = numc_array_create(ctx, (size_t[]){3}, 1, NUMC_DTYPE_FLOAT32, nullptr);
 numc_sum_axis(a, 0, /*keepdim=*/0, out0);
 // Result: [5, 7, 9]
 
 // Sum along axis 1 (reduce columns): shape (2,)
-NumcArray *out1 = numc_array_zeros(ctx, (size_t[]){2}, 1, NUMC_DTYPE_FLOAT32);
+NumcArray *out1 = numc_array_create(ctx, (size_t[]){2}, 1, NUMC_DTYPE_FLOAT32, nullptr);
 numc_sum_axis(a, 1, /*keepdim=*/0, out1);
 // Result: [6, 15]
 ```
@@ -249,7 +249,7 @@ When `keepdim=1`, the reduced axis is kept with size 1 instead of removed:
 
 ```c
 // Sum axis=0, keepdim=1: shape (2,3) -> (1,3)
-NumcArray *kd = numc_array_zeros(ctx, (size_t[]){1, 3}, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *kd = numc_array_create(ctx, (size_t[]){1, 3}, 2, NUMC_DTYPE_FLOAT32, nullptr);
 numc_sum_axis(a, 0, /*keepdim=*/1, kd);
 // Result: [[5, 7, 9]]
 ```
@@ -263,7 +263,7 @@ Works on any number of dimensions:
 ```c
 // b is shape (2, 3, 4)
 // Sum along axis 1: shape (2, 3, 4) -> (2, 4)
-NumcArray *out3d = numc_array_zeros(ctx, (size_t[]){2, 4}, 2, NUMC_DTYPE_INT32);
+NumcArray *out3d = numc_array_create(ctx, (size_t[]){2, 4}, 2, NUMC_DTYPE_INT32, nullptr);
 numc_sum_axis(b, 1, 0, out3d);
 ```
 
@@ -282,13 +282,13 @@ Find the index of the maximum or minimum element. Output must be an integer type
 
 ```c
 // Full argmax/argmin (flattened index)
-NumcArray *idx = numc_array_zeros(ctx, (size_t[]){1}, 1, NUMC_DTYPE_INT64);
+NumcArray *idx = numc_array_create(ctx, (size_t[]){1}, 1, NUMC_DTYPE_INT64, nullptr);
 numc_argmax(a, idx);   // Index of max element in flattened array
 numc_argmin(a, idx);   // Index of min element in flattened array
 
 // Axis argmax/argmin
 // a is shape (2, 3) -> argmax along axis=1 gives shape (2,)
-NumcArray *aidx = numc_array_zeros(ctx, (size_t[]){2}, 1, NUMC_DTYPE_INT64);
+NumcArray *aidx = numc_array_create(ctx, (size_t[]){2}, 1, NUMC_DTYPE_INT64, nullptr);
 numc_argmax_axis(a, 1, 0, aidx);   // [2, 2] (column index of max in each row)
 ```
 
@@ -301,9 +301,9 @@ High-performance matrix multiply with SIMD-optimized kernels:
 ```c
 // A (2x3) @ B (3x2) = C (2x2)
 size_t sa[] = {2, 3}, sb[] = {3, 2}, sc[] = {2, 2};
-NumcArray *a = numc_array_create(ctx, sa, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *c = numc_array_zeros(ctx, sc, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, sa, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *b = numc_array_create(ctx, sb, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *c = numc_array_create(ctx, sc, 2, NUMC_DTYPE_FLOAT32, nullptr);
 
 float da[] = {1, 2, 3, 4, 5, 6};
 float db[] = {1, 2, 3, 4, 5, 6};
@@ -325,7 +325,7 @@ Multi-purpose dot product. Behavior depends on input dimensions:
 
 ```c
 // 1D * 1D: inner product -> scalar
-NumcArray *out = numc_array_zeros(ctx, (size_t[]){1}, 1, NUMC_DTYPE_FLOAT32);
+NumcArray *out = numc_array_create(ctx, (size_t[]){1}, 1, NUMC_DTYPE_FLOAT32, nullptr);
 numc_dot(vec_a, vec_b, out);
 
 // 2D * 2D: matrix multiplication (same as numc_matmul)

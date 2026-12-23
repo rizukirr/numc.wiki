@@ -74,9 +74,9 @@ if (err) {
 ```c
 // Adding arrays with incompatible shapes
 size_t s1[] = {2, 3}, s2[] = {3, 2};
-NumcArray *a = numc_array_zeros(ctx, s1, 2, NUMC_DTYPE_INT32);
-NumcArray *b = numc_array_zeros(ctx, s2, 2, NUMC_DTYPE_INT32);
-NumcArray *out = numc_array_zeros(ctx, s1, 2, NUMC_DTYPE_INT32);
+NumcArray *a = numc_array_create(ctx, s1, 2, NUMC_DTYPE_INT32, nullptr);
+NumcArray *b = numc_array_create(ctx, s2, 2, NUMC_DTYPE_INT32, nullptr);
+NumcArray *out = numc_array_create(ctx, s1, 2, NUMC_DTYPE_INT32, nullptr);
 
 int err = numc_add(a, b, out);
 // err == NUMC_ERR_SHAPE (-3)
@@ -86,9 +86,9 @@ int err = numc_add(a, b, out);
 
 ```c
 // Mixing float32 and int32
-NumcArray *a = numc_array_zeros(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *b = numc_array_zeros(ctx, shape, 2, NUMC_DTYPE_INT32);
-NumcArray *out = numc_array_zeros(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
+NumcArray *b = numc_array_create(ctx, shape, 2, NUMC_DTYPE_INT32, nullptr);
+NumcArray *out = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
 
 int err = numc_add(a, b, out);
 // err == NUMC_ERR_TYPE (-4)
@@ -105,7 +105,7 @@ int err = numc_add(NULL, b, out);
 
 ```c
 // Reshaping to a different total element count
-NumcArray *a = numc_array_zeros(ctx, (size_t[]){2, 3}, 2, NUMC_DTYPE_INT32);
+NumcArray *a = numc_array_create(ctx, (size_t[]){2, 3}, 2, NUMC_DTYPE_INT32, nullptr);
 int err = numc_array_reshape(a, (size_t[]){2, 2}, 2);  // 6 != 4
 // err == NUMC_ERR_SHAPE (-3)
 ```
@@ -125,7 +125,7 @@ int compute(NumcCtx *ctx) {
   NumcArray *b = numc_array_rand(ctx, (size_t[]){100, 100}, 2,
                                   NUMC_DTYPE_FLOAT32);
   NumcArray *out = numc_array_create(ctx, (size_t[]){100, 100}, 2,
-                                      NUMC_DTYPE_FLOAT32);
+                                      NUMC_DTYPE_FLOAT32, nullptr);
 
   if (!a || !b || !out) return NUMC_ERR_MALLOC;
 

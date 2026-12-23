@@ -151,7 +151,7 @@ numc only parallelizes when the work is large enough to offset thread overhead:
 
 Below these thresholds, operations use `#pragma omp simd` (vectorization only, no threading). This prevents slowdowns on small arrays where thread creation would take longer than the computation.
 
-The macros `NUMC_OMP_FOR` and `NUMC_OMP_REDUCE_FOR` handle the threshold logic automatically.
+The `NUMC_OMP_FOR` macro and its reduction variants handle the threshold logic automatically.
 
 ## Type System: X-Macro Pattern
 

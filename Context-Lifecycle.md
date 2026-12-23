@@ -23,9 +23,9 @@ numc's arena approach solves both:
 NumcCtx *ctx = numc_ctx_create();
 
 // All arrays belong to this context
-NumcArray *a = numc_array_zeros(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *a = numc_array_create(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_FLOAT32, nullptr);
 NumcArray *b = numc_array_rand(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *c = numc_array_create(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *c = numc_array_create(ctx, (size_t[]){3, 3}, 2, NUMC_DTYPE_FLOAT32, nullptr);
 numc_add(a, b, c);
 
 // Free the context -- a, b, and c are all freed
@@ -78,7 +78,7 @@ NumcCtx *ctx = numc_ctx_create();
 // Persistent arrays -- allocated before the checkpoint
 size_t shape[] = {100, 100};
 NumcArray *weights = numc_array_rand(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
-NumcArray *result = numc_array_zeros(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+NumcArray *result = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
 
 // Save checkpoint BEFORE the loop
 NumcCheckpoint cp = numc_ctx_checkpoint(ctx);
@@ -86,7 +86,7 @@ NumcCheckpoint cp = numc_ctx_checkpoint(ctx);
 for (int i = 0; i < 1000; i++) {
   // Temporary arrays for this iteration
   NumcArray *grad = numc_array_rand(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
-  NumcArray *temp = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32);
+  NumcArray *temp = numc_array_create(ctx, shape, 2, NUMC_DTYPE_FLOAT32, nullptr);
 
   numc_mul(weights, grad, temp);
   numc_add(result, temp, result);
